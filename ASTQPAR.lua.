@@ -1,47 +1,77 @@
-
+here
 --==================================================
---              ASTQPAR | POWER MODE
---                  BROOKHAVEN
+--             ASTQPAR | POWER MODE
+--                  by ASTQPAR
 --==================================================
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
-local UserInputService = game:GetService("UserInputService")
+local UIS = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
-local TweenService = game:GetService("TweenService")
 
 local Player = Players.LocalPlayer
+if not Player then return end
 
--- CLEAN OLD GUI
+--==================================================
+-- GUI PARENT
+--==================================================
+
+local GUIParent
+
 pcall(function()
-    local old = CoreGui:FindFirstChild("ASTQPAR_POWER_MODE")
+    if typeof(gethui) == "function" then
+        GUIParent = gethui()
+    end
+end)
+
+GUIParent = GUIParent or CoreGui
+
+--==================================================
+-- CLEAN OLD GUI
+--==================================================
+
+pcall(function()
+    local old = GUIParent:FindFirstChild("ASTQPAR_POWER_MODE")
     if old then old:Destroy() end
 end)
 
--- GUI
+--==================================================
+-- MAIN GUI
+--==================================================
+
 local Gui = Instance.new("ScreenGui")
 Gui.Name = "ASTQPAR_POWER_MODE"
-Gui.IgnoreGuiInset = true
 Gui.ResetOnSpawn = false
+Gui.IgnoreGuiInset = true
 Gui.DisplayOrder = 999999
-Gui.Parent = CoreGui
+
+local success = pcall(function()
+    Gui.Parent = GUIParent
+end)
+
+if not success then
+    Gui.Parent = CoreGui
+end
 
 local Active = false
+local dimOpacity = 0.75
+local brandingVisible = true
 local OldSettings = {}
 local ChangedEffects = {}
-local dimLevel = 0
-local brandingVisible = true
 
 --==================================================
--- BLACK SCREEN
+-- DIM SCREEN
 --==================================================
 
 local Dim = Instance.new("Frame")
+Dim.Name = "DimScreen"
 Dim.Size = UDim2.fromScale(1, 1)
+Dim.Position = UDim2.fromScale(0, 0)
 Dim.BackgroundColor3 = Color3.new(0, 0, 0)
-Dim.BackgroundTransparency = 0
+Dim.BackgroundTransparency = 1 - dimOpacity
 Dim.BorderSizePixel = 0
 Dim.Visible = false
+Dim.ZIndex = 1
 Dim.Parent = Gui
 
 --==================================================
@@ -56,6 +86,7 @@ Title.Text = "by ASTQPAR"
 Title.TextColor3 = Color3.fromRGB(255, 115, 125)
 Title.TextSize = 19
 Title.Font = Enum.Font.GothamBold
+Title.ZIndex = 2
 Title.Parent = Dim
 
 local Status = Instance.new("TextLabel")
@@ -66,79 +97,105 @@ Status.Text = "● active now"
 Status.TextColor3 = Color3.fromRGB(45, 230, 105)
 Status.TextSize = 12
 Status.Font = Enum.Font.GothamBold
+Status.ZIndex = 2
 Status.Parent = Dim
+
+--==================================================
+-- BUTTON CREATOR
+--==================================================
+
+local function Round(obj, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius)
+    c.Parent = obj
+end
+
+local function Stroke(obj, color, thickness)
+    local s = Instance.new("UIStroke")
+    s.Color = color
+    s.Thickness = thickness or 1.5
+    s.Parent = obj
+    return s
+end
+
+local function CreateButton(parent, name, text, size, position, z)
+    local b = Instance.new("TextButton")
+    b.Name = name
+    b.Size = size
+    b.Position = position
+    b.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+    b.Text = text
+    b.TextColor3 = Color3.new(1, 1, 1)
+    b.TextSize = 13
+    b.Font = Enum.Font.GothamBold
+    b.AutoButtonColor = true
+    b.ZIndex = z or 5
+    b.Parent = parent
+    Round(b, 10)
+    return b
+end
 
 --==================================================
 -- EXIT BUTTON
 --==================================================
 
-local Exit = Instance.new("TextButton")
-Exit.Size = UDim2.fromOffset(130, 35)
-Exit.Position = UDim2.new(0.5, -65, 0.43, 65)
-Exit.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-Exit.Text = "إلغاء التعتيم"
-Exit.TextColor3 = Color3.new(1, 1, 1)
-Exit.TextSize = 12
-Exit.Font = Enum.Font.GothamBold
-Exit.Parent = Dim
-
-Instance.new("UICorner", Exit).CornerRadius =
-    UDim.new(0, 10)
+local Exit = CreateButton(
+    Dim,
+    "Exit",
+    "إلغاء التعتيم",
+    UDim2.fromOffset(130, 35),
+    UDim2.new(0.5, -65, 0.43, 65),
+    3
+)
 
 --==================================================
 -- BATTERY BUTTON
 --==================================================
 
-local Toggle = Instance.new("TextButton")
-Toggle.Name = "BatteryButton"
-Toggle.Size = UDim2.fromOffset(55, 55)
-Toggle.Position = UDim2.new(0, 15, 0.5, -27)
-Toggle.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-Toggle.Text = "🔋"
+local Toggle = CreateButton(
+    Gui,
+    "BatteryButton",
+    "🔋",
+    UDim2.fromOffset(55, 55),
+    UDim2.new(0, 15, 0.5, -27),
+    5
+)
+
 Toggle.TextSize = 27
 Toggle.AutoButtonColor = false
-Toggle.Parent = Gui
 
-Instance.new("UICorner", Toggle).CornerRadius =
-    UDim.new(1, 0)
-
-local Stroke = Instance.new("UIStroke")
-Stroke.Color = Color3.fromRGB(80, 200, 120)
-Stroke.Thickness = 1.5
-Stroke.Parent = Toggle
+Stroke(Toggle, Color3.fromRGB(80, 200, 120), 1.5)
 
 --==================================================
 -- SETTINGS BUTTON
 --==================================================
 
-local SettingsButton = Instance.new("TextButton")
-SettingsButton.Size = UDim2.fromOffset(38, 38)
-SettingsButton.Position = UDim2.new(1, -52, 0, 15)
-SettingsButton.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-SettingsButton.Text = "⚙️"
-SettingsButton.TextSize = 21
-SettingsButton.Parent = Gui
+local SettingsButton = CreateButton(
+    Gui,
+    "SettingsButton",
+    "⚙",
+    UDim2.fromOffset(40, 40),
+    UDim2.new(1, -55, 0, 15),
+    6
+)
 
-Instance.new("UICorner", SettingsButton).CornerRadius =
-    UDim.new(1, 0)
+SettingsButton.TextSize = 22
 
 --==================================================
 -- SETTINGS PANEL
 --==================================================
 
 local Panel = Instance.new("Frame")
+Panel.Name = "SettingsPanel"
 Panel.Size = UDim2.fromOffset(185, 175)
-Panel.Position = UDim2.new(1, -197, 0, 60)
+Panel.Position = UDim2.new(1, -197, 0, 62)
 Panel.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
 Panel.Visible = false
+Panel.ZIndex = 6
 Panel.Parent = Gui
 
-Instance.new("UICorner", Panel).CornerRadius =
-    UDim.new(0, 12)
-
-local PanelStroke = Instance.new("UIStroke")
-PanelStroke.Color = Color3.fromRGB(80, 200, 120)
-PanelStroke.Parent = Panel
+Round(Panel, 12)
+Stroke(Panel, Color3.fromRGB(80, 200, 120), 1.5)
 
 local PanelTitle = Instance.new("TextLabel")
 PanelTitle.Size = UDim2.new(1, 0, 0, 32)
@@ -147,15 +204,16 @@ PanelTitle.Text = "POWER SETTINGS"
 PanelTitle.TextColor3 = Color3.fromRGB(255, 115, 125)
 PanelTitle.TextSize = 13
 PanelTitle.Font = Enum.Font.GothamBold
+PanelTitle.ZIndex = 7
 PanelTitle.Parent = Panel
 
 local DimValue = Instance.new("TextLabel")
 DimValue.Size = UDim2.new(1, 0, 0, 25)
 DimValue.Position = UDim2.fromOffset(0, 35)
 DimValue.BackgroundTransparency = 1
-DimValue.Text = "التعتيم: 100%"
 DimValue.TextColor3 = Color3.new(1, 1, 1)
 DimValue.TextSize = 12
+DimValue.ZIndex = 7
 DimValue.Parent = Panel
 
 local function MakeButton(name, text, x, y, w)
@@ -168,11 +226,9 @@ local function MakeButton(name, text, x, y, w)
     b.TextColor3 = Color3.new(1, 1, 1)
     b.TextSize = 13
     b.Font = Enum.Font.GothamBold
+    b.ZIndex = 7
     b.Parent = Panel
-
-    Instance.new("UICorner", b).CornerRadius =
-        UDim.new(0, 8)
-
+    Round(b, 8)
     return b
 end
 
@@ -181,17 +237,54 @@ local Lighter = MakeButton("Lighter", "- تعتيم", 97, 67, 76)
 local Branding = MakeButton("Branding", "إخفاء الكتابة", 12, 108, 161)
 
 --==================================================
--- SAVE SETTINGS
+-- DIM UPDATE
+--==================================================
+
+local function UpdateDim()
+    Dim.BackgroundTransparency = 1 - dimOpacity
+    DimValue.Text = "التعتيم: " ..
+        math.floor(dimOpacity * 100) .. "%"
+end
+
+Darker.Activated:Connect(function()
+    dimOpacity = math.min(0.95, dimOpacity + 0.10)
+    UpdateDim()
+end)
+
+Lighter.Activated:Connect(function()
+    dimOpacity = math.max(0.10, dimOpacity - 0.10)
+    UpdateDim()
+end)
+
+Branding.Activated:Connect(function()
+    brandingVisible = not brandingVisible
+
+    Title.Visible = brandingVisible
+    Status.Visible = brandingVisible
+
+    Branding.Text = brandingVisible
+        and "إخفاء الكتابة"
+        or "إظهار الكتابة"
+end)
+
+SettingsButton.Activated:Connect(function()
+    Panel.Visible = not Panel.Visible
+end)
+
+--==================================================
+-- SAVE ORIGINAL SETTINGS
 --==================================================
 
 local function SaveProperty(obj, property)
-    pcall(function()
-        OldSettings[obj] = OldSettings[obj] or {}
+    if not OldSettings[obj] then
+        OldSettings[obj] = {}
+    end
 
-        if OldSettings[obj][property] == nil then
+    if OldSettings[obj][property] == nil then
+        pcall(function()
             OldSettings[obj][property] = obj[property]
-        end
-    end)
+        end)
+    end
 end
 
 --==================================================
@@ -201,7 +294,10 @@ end
 local function Optimize()
 
     SaveProperty(Lighting, "GlobalShadows")
-    Lighting.GlobalShadows = false
+
+    pcall(function()
+        Lighting.GlobalShadows = false
+    end)
 
     for _, obj in ipairs(game:GetDescendants()) do
 
@@ -235,7 +331,7 @@ local function Optimize()
 end
 
 --==================================================
--- RESTORE SETTINGS
+-- RESTORE
 --==================================================
 
 local function Restore()
@@ -262,7 +358,7 @@ local function Restore()
     end
 
     pcall(function()
-        if OldSettings.Quality then
+        if OldSettings.Quality ~= nil then
             local Settings =
                 UserSettings():GetService("UserGameSettings")
 
@@ -276,48 +372,14 @@ local function Restore()
 end
 
 --==================================================
--- UPDATE DIM
---==================================================
-
-local function UpdateDim()
-    Dim.BackgroundTransparency = dimLevel
-
-    DimValue.Text = "التعتيم: " ..
-        math.floor((1 - dimLevel) * 100) .. "%"
-end
-
-Darker.Activated:Connect(function()
-    dimLevel = math.max(0, dimLevel - 0.1)
-    UpdateDim()
-end)
-
-Lighter.Activated:Connect(function()
-    dimLevel = math.min(0.9, dimLevel + 0.1)
-    UpdateDim()
-end)
-
-Branding.Activated:Connect(function()
-    brandingVisible = not brandingVisible
-
-    Title.Visible = brandingVisible
-    Status.Visible = brandingVisible
-
-    Branding.Text = brandingVisible
-        and "إخفاء الكتابة"
-        or "إظهار الكتابة"
-end)
-
-SettingsButton.Activated:Connect(function()
-    Panel.Visible = not Panel.Visible
-end)
-
---==================================================
 -- POWER MODE
 --==================================================
 
 local function SetMode(value)
 
-    if Active == value then return end
+    if Active == value then
+        return
+    end
 
     Active = value
 
@@ -325,7 +387,6 @@ local function SetMode(value)
         Optimize()
         Dim.Visible = true
         Toggle.Text = "🔋"
-
     else
         Dim.Visible = false
         Restore()
@@ -336,67 +397,71 @@ Exit.Activated:Connect(function()
     SetMode(false)
 end)
 
+Toggle.Activated:Connect(function()
+    SetMode(not Active)
+end)
+
 --==================================================
--- DRAG BATTERY BUTTON
+-- MOBILE DRAG
 --==================================================
 
 local dragging = false
 local dragStart
 local startPosition
 local moved = false
+local dragInput
 
 Toggle.InputBegan:Connect(function(input)
 
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
+    if input.UserInputType == Enum.UserInputType.Touch
+    or input.UserInputType == Enum.UserInputType.MouseButton1 then
 
         dragging = true
         moved = false
         dragStart = input.Position
         startPosition = Toggle.Position
+        dragInput = input
     end
 end)
 
-UserInputService.InputChanged:Connect(function(input)
+UIS.InputChanged:Connect(function(input)
 
-    if dragging and (
-        input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch
-    ) then
+    if not dragging then return end
+
+    if input.UserInputType == Enum.UserInputType.Touch
+    or input.UserInputType == Enum.UserInputType.MouseMovement then
 
         local delta = input.Position - dragStart
 
-        if math.abs(delta.X) > 5 or math.abs(delta.Y) > 5 then
+        if math.abs(delta.X) > 6 or math.abs(delta.Y) > 6 then
             moved = true
         end
 
-        Toggle.Position = UDim2.new(
-            startPosition.X.Scale,
-            startPosition.X.Offset + delta.X,
-            startPosition.Y.Scale,
-            startPosition.Y.Offset + delta.Y
-        )
+        if moved then
+            Toggle.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y
+            )
+        end
     end
 end)
 
-UserInputService.InputEnded:Connect(function(input)
+UIS.InputEnded:Connect(function(input)
 
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
+    if input == dragInput
+    or input.UserInputType == Enum.UserInputType.MouseButton1 then
 
         dragging = false
+        dragInput = nil
     end
-end)
-
-Toggle.Activated:Connect(function()
-
-    if moved then return end
-
-    SetMode(not Active)
 end)
 
 --==================================================
 -- START
 --==================================================
 
-print("ASTQPAR POWER MODE LOADED")
+UpdateDim()
+
+print("ASTQPAR POWER MODE LOADED SUCCESSFULLY")
